@@ -36,7 +36,7 @@ jobs:
           SYMBOLS: "TSLA,NVDA,META,AMZN,MSFT,AAPL,GOOGL,PLTR,AMD,COIN"
           SITE: "https://gabrielaizenstadat.github.io/trading-demo/"
       - run: |
-          for f in quotes.json data.json daily.json history.json forecast.json ai_log.json flash.json candles.json events.json weekly.json; do
+          for f in quotes.json data.json daily.json history.json forecast.json ai_log.json flash.json candles.json events.json weekly.json scan.json; do
             if [ -e "$f" ]; then echo "plain data found: $f"; exit 1; fi
           done
           git config user.name bot

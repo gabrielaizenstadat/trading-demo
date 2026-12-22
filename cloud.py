@@ -328,6 +328,30 @@ def update_weekly():
     save("weekly.json", film)
     return old.get("to") != film["to"]
 
+SCAN = "NVDA AMD INTC AVGO QCOM MU TSM ASML MSFT ORCL CRM ADBE PLTR NOW SNOW AAPL DELL GOOGL META NFLX AMZN SHOP UBER ABNB TSLA F GM RIVN JPM BAC GS V MA PYPL COIN HOOD SOFI JNJ PFE LLY UNH MRNA ABBV TEVA KO PEP MCD SBUX NKE WMT COST DIS PG XOM CVX OXY BA CAT GE LMT T VZ CHKP NICE MNDY WIX".split()
+SCAN_KEYS = {"w1": "5DayPriceReturnDaily", "m1": "monthToDatePriceReturnDaily", "q1": "13WeekPriceReturnDaily", "h1": "26WeekPriceReturnDaily",
+             "ytd": "yearToDatePriceReturnDaily", "y1": "52WeekPriceReturnDaily", "hi": "52WeekHigh", "lo": "52WeekLow",
+             "v10": "10DayAverageTradingVolume", "v3": "3MonthAverageTradingVolume", "beta": "beta", "cap": "marketCapitalization",
+             "pe": "peTTM", "dy": "dividendYieldIndicatedAnnual", "rev": "revenueGrowthTTMYoy"}
+
+def update_scan():
+    old, rows = load("scan.json", {}).get("rows", {}), {}
+    for s in SCAN:
+        m = (finnhub("stock/metric", symbol=s, metric="all") or {}).get("metric")
+        time.sleep(PAUSE)
+        q = finnhub("quote", symbol=s) if m else None
+        time.sleep(PAUSE)
+        if not m or not q or not q.get("c"):
+            if s in old:
+                rows[s] = old[s]
+            continue
+        rows[s] = {k: round(m[f], 3) for k, f in SCAN_KEYS.items() if isinstance(m.get(f), (int, float))}
+        rows[s].update(p=q["c"], d1=q.get("dp") or 0)
+    if rows:
+        save("scan.json", {"when": time.strftime("%d/%m %H:%M"), "rows": rows})
+    print("scan", len(rows))
+
+PAUSE = float(os.environ.get("SCAN_PAUSE", "1.1"))
 NEW_FILM = False
 update_quotes()
 update_flash()
@@ -340,6 +364,10 @@ if "full" in sys.argv:
         except Exception as e:
             print(step.__name__, type(e).__name__)
     update_daily()
+    try:
+        update_scan()
+    except Exception as e:
+        print("scan", type(e).__name__)
     update_forecast()
 with open("vault.json", "w", encoding="utf-8") as f:
     f.write(seal(CODE, STORE))

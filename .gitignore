@@ -8,4 +8,5 @@ flash.json
 candles.json
 events.json
 weekly.json
+scan.json
 *.tmp
