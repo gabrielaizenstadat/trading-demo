@@ -1,0 +1,1 @@
+const BACKEND = {"url": "https://gnbiyhrslprxjdmimslw.supabase.co", "key": "sb_publishable_PB5UMko4B3E3aikup-DPVg_dCYHmxjK", "captcha": "0x4AAAAAAG7pWkEfQCK0aWI4", "contact": "gabrielaizenstadat@gmail.com"};

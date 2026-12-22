@@ -1,0 +1,8 @@
+quotes.json
+data.json
+daily.json
+history.json
+forecast.json
+ai_log.json
+flash.json
+*.tmp
