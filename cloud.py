@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import requests
@@ -80,7 +80,7 @@ def gemini(prompt, as_json=False):
     return "".join(p.get("text", "") for p in parts if not p.get("thought"))
 
 def update_quotes():
-    out, history = [], load("history.json", {})
+    out, history, candles = [], load("history.json", {}), load("candles.json", {})
     now = datetime.now(ZoneInfo("America/New_York"))
     for s in SYMBOLS:
         q = finnhub("quote", symbol=s)
@@ -91,9 +91,12 @@ def update_quotes():
                         "line": [q["pc"], q["o"], q["c"]], "day": str(day), "final": final})
             if final:
                 history.setdefault(str(day), {})[s] = q["c"]
+                if q.get("h") and q.get("l") and q.get("o"):
+                    candles.setdefault(str(day), {})[s] = [q["o"], q["h"], q["l"], q["c"]]
     if out:
         save("quotes.json", out)
         save("history.json", dict(sorted(history.items())[-150:]))
+        save("candles.json", dict(sorted(candles.items())[-150:]))
 
 def update_forecast():
     quotes = [q for q in load("quotes.json", []) if q.get("final")]
@@ -231,17 +234,111 @@ def update_daily():
         print("daily failed:", str(e) if isinstance(e, RuntimeError) else type(e).__name__)
         message = "הדוח היומי לא נוצר הפעם. באפליקציה מופיע הדוח הקודם."
     try:
-        requests.post("https://ntfy.sh/", timeout=20, json={
-            "topic": os.environ["NTFY_TOPIC"], "title": "הדוח היומי",
-            "message": message, "click": os.environ["SITE"]})
+        message += coming()
     except Exception as e:
-        print("ntfy", type(e).__name__)
+        print("calendar", type(e).__name__)
+    if NEW_FILM:
+        message += "\n\nהסרטון השבועי מוכן באפליקציה, ומאמן היומן מחכה לך."
+    notify("הדוח היומי", message.strip())
 
+def notify(title, message):
+    env = lambda k: os.environ.get(k, "").strip()
+    def send(name, call):
+        try:
+            r = call()
+            print(name, "sent" if r.ok else f"status {r.status_code}")
+            return r.ok
+        except Exception as e:
+            print(name, type(e).__name__)
+            return False
+    note = {"topic": env("NTFY_TOPIC"), "title": title, "message": message[:3500], "click": env("SITE")}
+    push = lambda extra, head: requests.post("https://ntfy.sh/", timeout=20, json={**note, **extra}, headers=head)
+    mail = env("EMAIL_TO") and env("NTFY_TOKEN")
+    if not (mail and send("email", lambda: push({"email": env("EMAIL_TO")}, {"Authorization": "Bearer " + env("NTFY_TOKEN")}))):
+        send("ntfy", lambda: push({}, {}))
+    body = f"{title}\n\n{message}\n\n{env('SITE')}\nלתרגול בלבד, לא ייעוץ השקעות."
+    if env("TELEGRAM_TOKEN") and env("TELEGRAM_CHAT"):
+        send("telegram", lambda: requests.post(f"https://api.telegram.org/bot{env('TELEGRAM_TOKEN')}/sendMessage", timeout=20,
+                                               json={"chat_id": env("TELEGRAM_CHAT"), "text": body[:4000]}))
+    if env("WHATSAPP_PHONE") and env("WHATSAPP_KEY"):
+        send("whatsapp", lambda: requests.get("https://api.callmebot.com/whatsapp.php", timeout=40, params={
+            "phone": env("WHATSAPP_PHONE"), "apikey": env("WHATSAPP_KEY"), "text": body[:1200]}))
+
+KINDS = {"fed": "החלטת ריבית בארצות הברית", "cpi": "מדד המחירים בארצות הברית", "jobs": "דוח התעסוקה בארצות הברית",
+         "closed": "הבורסה סגורה", "early": "הבורסה נסגרת מוקדם"}
+
+def coming():
+    with open("macro.json", encoding="utf-8") as f:
+        items = [(e["d"], KINDS[e["k"]]) for e in json.load(f)]
+    items += [(e["d"], f"דוח כספי של {e['sym']}") for e in load("events.json", [])]
+    now = datetime.now(ZoneInfo("America/New_York")).date()
+    out = []
+    for n, word in ((0, "היום"), (1, "מחר")):
+        found = [t for d, t in items if d == str(now + timedelta(days=n))]
+        if found:
+            out.append(f"{word}: " + ", ".join(found))
+    return "\n\nבלוח האירועים\n" + "\n".join(out) if out else ""
+
+def update_events():
+    now = datetime.now(ZoneInfo("America/New_York")).date()
+    out, bad = [], False
+    for s in SYMBOLS:
+        r = finnhub("calendar/earnings", symbol=s, **{"from": str(now), "to": str(now + timedelta(days=95))})
+        if r is None:
+            bad = True
+            continue
+        out += [{"d": e["date"], "sym": s, "hour": e.get("hour") or ""} for e in (r.get("earningsCalendar") or []) if e.get("date")]
+    if bad:
+        have = {e["sym"] for e in out}
+        out += [e for e in load("events.json", []) if e["sym"] not in have and e["d"] >= str(now)]
+    save("events.json", sorted(out, key=lambda e: e["d"]))
+
+def update_weekly():
+    history, old = load("history.json", {}), load("weekly.json", {})
+    days = sorted(history)
+    if not days:
+        return False
+    last = datetime.strptime(days[-1], "%Y-%m-%d").date()
+    ended = last.weekday() == 4 or datetime.now(ZoneInfo("America/New_York")).weekday() >= 5
+    if old and (old.get("to") == days[-1] and old.get("ai") or not ended):
+        return False
+    monday = str(last - timedelta(days=last.weekday()))
+    week = [d for d in days if d >= monday]
+    base = [d for d in days if d < monday][-1:]
+    rows = []
+    for s in SYMBOLS:
+        closes = [history[d][s] for d in base + week if s in history[d]]
+        if len(closes) > 1:
+            rows.append({"s": s, "pct": round((closes[-1] / closes[0] - 1) * 100, 2), "cl": closes, "part": not base})
+    if not rows:
+        return False
+    rows.sort(key=lambda r: -r["pct"])
+    film = {"when": time.strftime("%d/%m %H:%M"), "from": week[0], "to": week[-1], "rows": rows}
+    try:
+        news = [{"sym": i["sym"], "title": i["title"], "when": i["when"]} for i in load("data.json", [])[:40]]
+        ai = json.loads(gemini(
+            "כתוב קריינות לסרטון סיכום שבועי בבורסה למתחילים, בעברית פשוטה ומדוברת. הסתמך רק על הנתונים למטה ואל תמציא. "
+            "best מסביר מה ידוע מהחדשות על המניה הראשונה ברשימה, ו-worst על האחרונה. אם אין בחדשות סיבה ברורה, אמור זאת. "
+            "הזכר שקשר בזמן אינו הוכחה לסיבה. בלי תחזיות, בלי המלצות לקנות או למכור, בלי כוכביות וסולמיות. "
+            "החזר JSON בלבד עם המפתחות intro, best, worst, lesson. כל ערך עד שני משפטים קצרים.\n" +
+            json.dumps({"week": [{"sym": r["s"], "percent": r["pct"]} for r in rows], "news": news}, ensure_ascii=False), True))
+        film["ai"] = {k: str(ai.get(k) or "").replace("*", "").replace("#", "").strip() for k in ("intro", "best", "worst", "lesson")}
+    except Exception as e:
+        print("weekly failed:", str(e) if isinstance(e, RuntimeError) else type(e).__name__)
+    save("weekly.json", film)
+    return old.get("to") != film["to"]
+
+NEW_FILM = False
 update_quotes()
 update_flash()
 if "full" in sys.argv:
     update_news()
     translate_titles()
+    for step in (update_events, update_weekly):
+        try:
+            NEW_FILM = step() or False
+        except Exception as e:
+            print(step.__name__, type(e).__name__)
     update_daily()
     update_forecast()
 with open("vault.json", "w", encoding="utf-8") as f:

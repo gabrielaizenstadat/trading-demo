@@ -27,10 +27,16 @@ jobs:
           FINNHUB_KEY: ${{ secrets.FINNHUB_KEY }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           VAULT_KEY: ${{ secrets.VAULT_KEY }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+          WHATSAPP_PHONE: ${{ secrets.WHATSAPP_PHONE }}
+          WHATSAPP_KEY: ${{ secrets.WHATSAPP_KEY }}
           SYMBOLS: "TSLA,NVDA,META,AMZN,MSFT,AAPL,GOOGL,PLTR,AMD,COIN"
           SITE: "https://gabrielaizenstadat.github.io/trading-demo/"
       - run: |
-          for f in quotes.json data.json daily.json history.json forecast.json ai_log.json flash.json; do
+          for f in quotes.json data.json daily.json history.json forecast.json ai_log.json flash.json candles.json events.json weekly.json; do
             if [ -e "$f" ]; then echo "plain data found: $f"; exit 1; fi
           done
           git config user.name bot

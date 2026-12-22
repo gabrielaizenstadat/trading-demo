@@ -5,4 +5,7 @@ history.json
 forecast.json
 ai_log.json
 flash.json
+candles.json
+events.json
+weekly.json
 *.tmp

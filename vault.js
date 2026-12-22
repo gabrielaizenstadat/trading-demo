@@ -1,4 +1,4 @@
-const SEALED = ['quotes.json', 'data.json', 'daily.json', 'history.json', 'forecast.json', 'ai_log.json', 'flash.json'];
+const SEALED = ['quotes.json', 'data.json', 'daily.json', 'history.json', 'forecast.json', 'ai_log.json', 'flash.json', 'candles.json', 'events.json', 'weekly.json'];
 const VAULT = { local: ['localhost', '127.0.0.1'].includes(location.hostname), code: '', open: false, cache: null, note: '' };
 try { VAULT.code = localStorage.getItem('vaultCode') || ''; } catch (e) {}
 
@@ -48,8 +48,7 @@ function vaultSetup() {
     VIEWS.news = () => {
       const box = document.createElement('div');
       box.innerHTML = news();
-      const live = [...box.querySelectorAll('[data-sec]')].find(s => s.dataset.sec.includes('לייב'));
-      return '<h1>חדשות</h1>' + (live ? live.outerHTML : '');
+      return '<h1>חדשות</h1>' + [...box.querySelectorAll('[data-sec]')].filter(s => /לייב|לוח/.test(s.dataset.sec)).map(s => s.outerHTML).join('');
     };
     VIEWS.stocks = () => {
       const box = document.createElement('div');
