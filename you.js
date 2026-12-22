@@ -332,13 +332,21 @@ document.addEventListener('click', e => {
 
 /* ================= personal track ================= */
 const ME = { p: null, step: 0, ans: {}, up: '' };
-const QUIZ = [
-  ['lvl', 'איפה אתה עומד היום?', 'כדי שלא נסביר מה שכבר ידוע לך, ולא נדלג על מה שחסר.', [[1, '🌱 עוד לא סחרתי'], [1.5, '🙂 ניסיתי קצת'], [2, '📈 סוחר באופן קבוע']]],
-  ['trouble', 'מה הכי היה עוזר לך עכשיו?', 'מזה נבנה המיקוד של השבוע הראשון.', [['start', '🧭 להבין מאיפה מתחילים'], ['stop', '🛑 להפסיד פחות כשאני טועה'], ['mind', '🧘 לא לפעול מתוך לחץ'], ['test', '🧪 לדעת אם השיטה שלי עובדת']]],
-  ['react', 'קנית מניה, והיא ירדה 5%. מה היית עושה?', 'אין תשובה נכונה. זה עוזר לבחור כמה לסכן בתרגול.', [['plan', '📋 יוצא, אם זה מה שתכננתי'], ['wait', '⏳ מחכה שתחזור'], ['more', '➕ קונה עוד, כי עכשיו זול'], ['idk', '🤷 לא יודע']]],
-  ['style', 'מה מתאים לחיים שלך?', 'אין צורך לדעת בוודאות. אפשר לשנות בכל רגע.', [['long', '🌳 להשקיע לשנים'], ['swing', '📅 כמה ימים עד שבועות'], ['day', '⚡ להיכנס ולצאת באותו יום'], ['idk', '🤔 עוד לא יודע']]],
-  ['time', 'כמה זמן יש לך ביום?', 'גם חמש דקות מספיקות.', [[5, '☕ 5 דקות'], [15, '🕒 רבע שעה'], [30, '🎧 חצי שעה או יותר']]],
+/* Everyone answers the first question. The other four differ for people who are new and people who already trade. */
+const QUIZ1 = ['lvl', 'כמה ניסיון יש לך במסחר?', 'לפי זה נבחר את השאלות הבאות ואת רמת ההסברים.', [[1, '🌱 אין לי ניסיון'], [1.5, '🙂 ניסיתי כמה פעמים'], [2, '📈 אני סוחר באופן קבוע'], [3, '🏆 אני מנוסה, תן לי מספרים']]];
+const QUIZ_NEW = [
+  ['trouble', 'מה הכי חשוב לך עכשיו?', 'מזה נבנה השבוע הראשון שלך.', [['start', '🧭 להבין איך זה עובד'], ['stop', '🛑 לדעת איך לא להפסיד הרבה'], ['mind', '🧘 להחליט ברוגע ולא מלחץ']]],
+  ['react', 'קנית מניה ב-100 דולר, והיא ירדה ל-90. מה היית עושה?', 'אין תשובה נכונה. ככה נדע על מה להתאמן.', [['plan', '📋 יוצא, אם זה מה שתכננתי'], ['wait', '⏳ מחכה שתחזור ל-100'], ['more', '➕ קונה עוד, כי עכשיו זול'], ['idk', '🤷 לא יודע']]],
+  ['style', 'כמה זמן היית רוצה להחזיק מניה?', 'לפי זה נבחר שיעורים. אפשר לשנות בכל רגע.', [['long', '🌳 שנים'], ['swing', '📅 ימים או שבועות'], ['day', '⚡ להיכנס ולצאת באותו יום'], ['idk', '🤔 עוד לא יודע']]],
+  ['time', 'כמה זמן ביום נוח לך ללמוד?', 'גם חמש דקות מספיקות.', [[5, '☕ 5 דקות'], [15, '🕒 רבע שעה'], [30, '🎧 חצי שעה או יותר']]],
 ];
+const QUIZ_PRO = [
+  ['trouble', 'מה עולה לך הכי הרבה כסף?', 'זה יהיה המיקוד של השבוע הראשון.', [['stop', '🛑 הפסדים שגדלים מעבר לסטופ'], ['exit', '🏃 יוצא מהר מדי מרווחים'], ['mind', '😡 עסקאות מתוך לחץ או נקמה'], ['size', '⚖️ גודל עסקה לא קבוע'], ['test', '🧪 לא בטוח שיש לי יתרון']]],
+  ['style', 'איך אתה סוחר?', 'לפי זה נקבעים הכללים בתוכנית שלך.', [['day', '⚡ מסחר יומי'], ['swing', '📅 סווינג, ימים עד שבועות'], ['long', '🌳 השקעה לשנים']]],
+  ['risk', 'כמה מהתיק אתה מסכן בעסקה אחת?', 'כלומר, כמה תפסיד אם המחיר יגיע לסטופ.', [['low', 'עד חצי אחוז'], ['mid', 'בערך אחוז'], ['high', '2 אחוזים או יותר'], ['idk', '🤷 לא מחשב את זה']]],
+  ['count', 'כמה עסקאות אתה עושה בשבוע?', 'מזה נגזר המקסימום ליום.', [[1, '1 עד 3'], [2, '4 עד 10'], [5, 'יותר מ-10']]],
+];
+const quizList = () => [QUIZ1, ...(ME.ans.lvl >= 2 ? QUIZ_PRO : QUIZ_NEW)];
 const okMe = p => p && [1, 2, 3].includes(p.lvl) && Object.hasOwn(FOCUS, p.focus) && Number.isFinite(p.from);
 const LV = { 1: ['🌱', 'מתחיל', 'הסברים בכל מסך, צעד אחד בכל פעם'], 2: ['📈', 'מתקדם', 'פחות הסברים, יותר תרגול וכללים'], 3: ['🏆', 'מומחה', 'המספרים המלאים, בלי הסברים מסביב'] };
 const FOCUS = {
@@ -371,6 +379,7 @@ function weekPlan() {
   const p = ME.p;
   if (Date.now() - p.from < 7 * 864e5) return;
   const f = findFocus(Date.now() - 21 * 864e5), next = f?.[0] || (p.lvl === 3 ? 'sharp' : { start: 'stop', stop: 'rule', rule: 'test', mind: 'rule', size: 'test', exit: 'test', test: 'size', sharp: 'sharp' }[p.focus]);
+  p.past = [...p.past || [], { focus: p.focus, from: p.from, to: Date.now() }].slice(-12);
   Object.assign(p, { focus: next, why: f?.[1] || '', from: Date.now(), did: {} });
   saveMe();
 }
@@ -392,27 +401,40 @@ function levelUp() {
   saveMe();
 }
 function quizView() {
-  const [key, q, why, opts] = QUIZ[ME.step];
-  return `<h1>${ME.step ? 'שאלה קצרה' : 'ברוך הבא'}</h1><section data-sec="שאלון"><div class="card" data-form style="grid-column:1/-1">
-    ${ME.step ? '' : '<p style="line-height:1.6;margin-bottom:12px"><b style="font-size:18px">לומדים מסחר בלי לסכן שקל.</b><br>5 שאלות, חצי דקה, ומקבלים מסלול שמתאים לך. בלי הרשמה, והתשובות נשמרות רק אצלך.</p>'}
-    <div aria-label="שאלה ${ME.step + 1} מתוך ${QUIZ.length}" role="img" style="display:flex;gap:5px;margin-bottom:12px">${QUIZ.map((x, i) => `<i style="flex:1;height:5px;border-radius:5px;background:${i <= ME.step ? '#6d7cff' : '#ffffff22'}"></i>`).join('')}</div>
+  const list = quizList(), [key, q, why, opts] = list[ME.step];
+  return `<h1>${ME.step ? `שאלה ${ME.step + 1} מתוך ${list.length}` : 'ברוך הבא'}</h1><section data-sec="שאלון"><div class="card" data-form style="grid-column:1/-1">
+    ${ME.step ? '' : '<p style="line-height:1.5;margin-bottom:10px"><b style="font-size:18px">מתאמנים במסחר עם כסף וירטואלי.</b><br>5 שאלות קצרות, ותקבל תוכנית אישית. בלי הרשמה.</p>'}
+    <div aria-label="שאלה ${ME.step + 1} מתוך ${list.length}" role="img" style="display:flex;gap:5px;margin-bottom:12px">${list.map((x, i) => `<i style="flex:1;height:5px;border-radius:5px;background:${i <= ME.step ? '#6d7cff' : '#ffffff22'}"></i>`).join('')}</div>
     <b style="font-size:19px">${q}</b><p class="muted" style="font-size:14px;margin:4px 0 12px">${why}</p>
-    ${opts.map(([v, t], i) => `<button data-quiz="${i}" style="display:block;width:100%;min-height:50px;margin-bottom:8px;padding:10px 14px;border-radius:16px;border:1px solid #ffffff2a;background:#ffffff12;color:inherit;font-size:16px;text-align:start">${t}</button>`).join('')}
-    <div style="display:flex;justify-content:space-between;margin-top:4px">${ME.step ? jBtn('data-quizback', 'חזרה') : '<span></span>'}${jBtn('data-quizskip', 'דלג, אני רק מסתכל')}</div></div></section>`;
+    ${opts.map(([v, t], i) => `<button data-quiz="${i}" style="display:block;width:100%;min-height:46px;margin-bottom:7px;padding:8px 14px;border-radius:16px;border:1px solid #ffffff2a;background:#ffffff12;color:inherit;font-size:16px;text-align:start">${t}</button>`).join('')}
+    <div style="display:flex;justify-content:space-between;margin-top:4px">${ME.step ? jBtn('data-quizback', 'חזרה') : '<span></span>'}${jBtn('data-quizskip', 'קודם להסתכל')}</div></div></section>`;
 }
+const nextLesson = p => ALL_LESSONS.find(l => l.id === [...FOCUS[p.focus][2], ...PATH[p.style] || []].find(id => !learned.includes(id)));
 function readyView() {
-  const calm = ME.p.react !== 'plan';
-  return `<h1>המסלול שלך מוכן</h1><section data-sec="שאלון"><div class="card" data-form style="grid-column:1/-1"><p style="font-size:40px;text-align:center">🎯</p><b style="font-size:19px">השבוע הראשון: ${FOCUS[ME.p.focus][0]}</b><p style="margin:6px 0 14px;line-height:1.6">${FOCUS[ME.p.focus][1]}</p>
-    <p style="font-size:15px;line-height:1.6;margin-bottom:12px"><b>להתחיל קל?</b> נציג 4 מניות מוכרות במקום ${Object.keys(NAMES).length}${calm ? ', ונתרגל בסיכון של 0.5% לעסקה' : ''}. הן לתרגול, לא המלצה, ואפשר לשנות בהגדרות.</p>
-    <button class="pill" data-easy="1" style="width:100%">כן, להתחיל קל</button><div style="text-align:center;margin-top:10px">${jBtn('data-easy="0"', 'לא, להראות הכול')}</div></div></section>`;
+  const p = ME.p, isNew = p.lvl === 1, first = nextLesson(p), pl = typeof planNow === 'function' ? planNow() : null, usd = x => `<span dir="ltr">$${Math.round(x).toLocaleString('en-US')}</span>`;
+  const row = (i, t, x) => `<div style="display:flex;gap:10px;padding:6px 0;border-top:1px solid #ffffff14"><span style="font-size:22px">${i}</span><span style="line-height:1.4"><b>${t}</b><br><span class="muted" style="font-size:14px">${x}</span></span></div>`;
+  return `<h1>התוכנית שלך מוכנה</h1><section data-sec="שאלון"><div class="card" data-form style="grid-column:1/-1">
+    ${row('🎯', `השבוע: ${FOCUS[p.focus][0]}`, FOCUS[p.focus][1])}
+    ${row('🛡️', `מסכנים עד ${usd(prefs.cap * RISKS[prefs.risk][1] / 100)} בעסקה`, `מתוך ${usd(prefs.cap)} וירטואליים, כדי שטעות תישאר קטנה.`)}
+    ${pl ? row('🚦', `עד ${pl.day === 1 ? 'עסקה אחת' : `${pl.day} עסקאות`} ביום`, `ועוצרים אחרי ${pl.loss === 1 ? 'הפסד אחד' : `${pl.loss} הפסדים`}. אפשר לשנות הכול.`) : ''}
+    ${isNew ? `${row('👉', first ? `הצעד הראשון: ${first.t}` : 'הצעד הראשון: תרגול בסימולטור', 'נתחיל עם 4 מניות מוכרות. הן לתרגול, לא המלצה.')}<button class="pill" data-easy="1" style="width:100%;margin-top:8px">${first ? 'לשיעור הראשון' : 'מתחילים'}</button><div style="text-align:center;margin-top:10px">${jBtn('data-easy="0"', 'קודם להסתכל, עם כל המניות')}</div>`
+    : `<button class="pill" data-easy="2" style="width:100%;margin-top:8px">לתוכנית שלי</button>`}</div></section>`;
 }
 function finishQuiz(a) {
-  const lvl = Math.max(1, Math.floor(a.lvl ?? 1)), from = Date.now(), f = findFocus(from - 21 * 864e5);
-  ME.p = { lvl, focus: f?.[0] || (a.lvl === 1 && a.trouble !== 'mind' ? 'start' : a.trouble || 'start'), why: f?.[1] || '', from, did: {}, style: a.style || 'idk', time: a.time || 15, react: a.react || '', fresh: Object.keys(a).length > 0 };
+  const some = Object.keys(a).length > 0, lvl = Math.max(1, Math.floor(a.lvl ?? 1)), from = Date.now(), f = findFocus(from - 21 * 864e5);
+  if (some) { prefs.risk = lvl === 1 ? 'low' : RISKS[a.risk] ? a.risk : 'mid'; savePrefs(); }
+  ME.p = { lvl, focus: f?.[0] || a.trouble || 'start', why: f?.[1] || '', from, did: {}, style: a.style || 'idk', time: a.time || 15, react: a.react || '', count: a.count || 0, quiz: some ? from : 0, fresh: some };
   saveMe();
 }
+function openLesson(id) {
+  (ME.p.did ||= {})['l' + id] = 1; saveMe();
+  uiPick.learn = STAGE_NAMES[COURSE.findIndex(s => s.lessons.some(l => l.id === id))];
+  show('learn');
+  const l = document.querySelector(`[data-lesson="${id}"]`);
+  if (l) { l.removeAttribute('data-off'); l.open = true; }
+}
 function trackView() {
-  const p = ME.p, [icon, name, about] = LV[p.lvl], [title, why, lessons, act] = FOCUS[p.focus], order = [...lessons, ...PATH[p.style] || []], lesson = ALL_LESSONS.find(l => l.id === order.find(id => !learned.includes(id))), read = order.some(id => p.did?.['l' + id]), g = goalOf();
+  const p = ME.p, [icon, name, about] = LV[p.lvl], [title, why, lessons, act] = FOCUS[p.focus], order = [...lessons, ...PATH[p.style] || []], lesson = nextLesson(p), read = order.some(id => p.did?.['l' + id]), g = goalOf();
   const task = (ok, t, sub, btn) => `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #ffffff14"><span style="font-size:20px" aria-label="${ok ? 'בוצע' : 'עוד לא'}">${ok ? '✅' : '⚪'}</span><span style="flex:1;min-width:0"><b style="font-size:15px">${t}</b><br><span class="muted" style="font-size:13px">${sub}</span></span>${btn}</div>`;
   return `${ME.up ? `<div class="card" role="status" style="grid-column:1/-1;border-color:#27d980"><b>🎉 ${ME.up}</b> ${jBtn('data-lvdown', 'להישאר ברמה הקודמת')}</div>` : ''}
     <div class="card" style="grid-column:1/-1"><div style="display:flex;justify-content:space-between;align-items:center"><span class="muted">המיקוד שלך השבוע</span>${jBtn('data-lvinfo', `${icon} ${name}`)}</div>
@@ -425,10 +447,10 @@ function trackView() {
 }
 VIEWS.me = () => {
   if (!ME.p) return quizView();
-  if (ME.p.fresh && ME.p.lvl === 1) return readyView();
+  if (ME.p.fresh) return readyView();
   weekPlan();
   levelUp();
-  return `<h1>שלי</h1><section data-sec="מסלול">${trackView()}</section><section data-sec="סורק">${scanView()}</section><section data-sec="רנטגן">${xrayView()}</section><section data-sec="יתרון">${edgeView()}</section><section data-sec="מראה">${mirrorView()}</section>`;
+  return `<h1>שלי</h1><section data-sec="מסלול">${trackView()}</section>${typeof planView === 'function' ? `<section data-sec="תוכנית">${planView()}</section>` : ''}<section data-sec="סורק">${scanView()}</section><section data-sec="רנטגן">${xrayView()}</section><section data-sec="יתרון">${edgeView()}</section><section data-sec="מראה">${mirrorView()}</section>`;
 };
 MOODS.me = 'mood-learn';
 function meRefresh() { if (current === 'me') { show('me'); setTimeout(drawMirror); } }
@@ -441,7 +463,7 @@ function goTo(where) {
 
 /* short help on every screen, for people who want it */
 const HELP = {
-  'me|מסלול': 'כאן רואים על מה להתמקד השבוע, ושלושה דברים קטנים לעשות. המסלול משתנה לפי היומן שלך.', 'me|סורק': 'כותבים בעברית איזה מניות מחפשים. מקבלים רשימה, ולמה כל מניה מופיעה בה. זה חיפוש, לא המלצה.', 'me|רנטגן': 'מכניסים את המניות והסכומים, ורואים אם התיק באמת מפוזר או תלוי בדבר אחד.', 'me|יתרון': 'הדוח מוצא באילו עסקאות אתה טוב ובאילו פחות. R הוא הסכום שסיכנת: 2R אומר שהרווחת פי שניים ממנו.', 'me|מראה': 'משחזרים עסקה שסגרת, יום אחרי יום, ורואים מה קרה גם אחרי שיצאת.',
+  'me|מסלול': 'כאן רואים על מה להתמקד השבוע, ושלושה דברים קטנים לעשות. המסלול משתנה לפי היומן שלך.', 'me|תוכנית': 'הכללים שלך במקום אחד. לפני שמתחילים עונים על 3 שאלות, ומקבלים אור ירוק, צהוב או אדום להיום.', 'me|סורק': 'כותבים בעברית איזה מניות מחפשים. מקבלים רשימה, ולמה כל מניה מופיעה בה. זה חיפוש, לא המלצה.', 'me|רנטגן': 'מכניסים את המניות והסכומים, ורואים אם התיק באמת מפוזר או תלוי בדבר אחד.', 'me|יתרון': 'הדוח מוצא באילו עסקאות אתה טוב ובאילו פחות. R הוא הסכום שסיכנת: 2R אומר שהרווחת פי שניים ממנו.', 'me|מראה': 'משחזרים עסקה שסגרת, יום אחרי יום, ורואים מה קרה גם אחרי שיצאת.',
   'stocks|גרף': 'הגרף מראה את המחיר לאורך זמן. ירוק: עלה. אדום: ירד. אפשר להגדיל עם שתי אצבעות.', 'stocks|הסבר': 'תיאור במילים של מה שקרה למניה היום.', 'stocks|מחירים': 'השינוי היומי של כל מניה. הקו מתחיל מהסגירה של אתמול.', 'stocks|סימולטור': 'שוק מומצא לתרגול. קונים אם חושבים שיעלה, שורט אם חושבים שירד. הסטופ סוגר את העסקה כשטועים.', 'stocks|נרות': 'כל נר הוא יום אחד. לוחצים עליו ומקבלים הסבר.', 'stocks|בודק': 'כותבים כלל, למשל "קונה אחרי 3 ימי ירידה", ורואים מה היה קורה בעבר. עבר לא מבטיח עתיד.',
   'journal|עסקה': 'רושמים כאן עסקת תרגול: באיזה מחיר נכנסת, ואיפה תצא אם טעית. אותה נקודה נקראת סטופ.', 'journal|פתוחות': 'העסקאות שעוד לא סגרת. כשיוצאים, לוחצים "סגור עסקה".', 'journal|סיכום': 'התמונה הכוללת: כמה הרווחת או הפסדת, ומה עלו לך הטעויות.', 'journal|מבחן': 'תרגול לפי כללים כמו של חברות מימון: יעד רווח, ותקרת הפסד שאסור לעבור.', 'journal|מאמן': 'פעם בשבוע ה-AI קורא את היומן ומציע דבר אחד לשפר.', 'news|לוח': 'אירועים שיכולים להזיז את השוק, בשעון ישראל. לוחצים על אירוע כדי להבין למה הוא חשוב.', 'news|לייב': 'ערוצי חדשות כלכליות בשידור חי, באנגלית.',
   predict: 'מנחשים לאן מניה תזוז ובאיזה ביטחון, ורואים אם אתה טוב יותר ממטבע.', recs: 'סיכום יומי שכתב AI. הוא יכול לטעות, ומיועד לתרגול.', learn: 'קורס קצר מהתחלה. מתחילים ב"יסודות" ומתקדמים לפי הסדר.', community: 'מדברים עם לומדים אחרים. אל תפעל לפי המלצות של זרים.', settings: 'משנים כאן תצוגה, מניות והתראות.',
@@ -463,7 +485,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (MIR.timer && tab !== 'me') { clearInterval(MIR.timer); MIR.timer = null; }
     old(tab);
     const h = uiMain.querySelector('h1');
-    if (h && ME.p && ME.p.lvl < 3 && helpFor()) {
+    if (h && ME.p && !(tab === 'me' && ME.p.fresh) && ME.p.lvl < 3 && helpFor()) {
       h.style.cssText += ';display:flex;justify-content:space-between;align-items:center';
       h.insertAdjacentHTML('beforeend', `<button data-help aria-label="מה רואים במסך הזה" style="min-height:34px;padding:2px 12px;border-radius:99px;border:1px solid #ffffff2a;background:#ffffff12;color:inherit;font-size:13px;font-weight:400">❓ מה זה${ME.p.lvl === 1 ? ' המסך הזה' : ''}</button>`);
     }
@@ -482,26 +504,25 @@ meBox.addEventListener('click', async e => {
   if (current !== 'me') return;
   const saveX = () => putJson('xray', XR.list);
   if (d.quiz) {
-    const [key, , , opts] = QUIZ[ME.step];
+    const [key, , , opts] = quizList()[ME.step];
     ME.ans[key] = opts[+d.quiz][0];
-    if (++ME.step >= QUIZ.length) { finishQuiz(ME.ans); ME.step = 0; }
+    if (++ME.step >= quizList().length) { finishQuiz(ME.ans); ME.step = 0; }
   } else if ('quizback' in d) ME.step--;
   else if ('quizskip' in d) { finishQuiz(ME.ans); ME.step = 0; }
   else if ('requiz' in d) { ME.p = null; ME.step = 0; ME.ans = {}; }
   else if (d.easy) {
-    if (d.easy === '1') { prefs.hidden = Object.keys(NAMES).filter(s => !['AAPL', 'MSFT', 'TSLA', 'NVDA'].includes(s)); if (ME.p.react !== 'plan') prefs.risk = 'low'; savePrefs(); }
     ME.p.fresh = false; saveMe();
+    if (d.easy === '1') {
+      prefs.hidden = Object.keys(NAMES).filter(s => !['AAPL', 'MSFT', 'TSLA', 'NVDA'].includes(s)); savePrefs();
+      const l = nextLesson(ME.p);
+      if (l) return openLesson(l.id);
+    }
+    uiPick.me = d.easy === '2' && typeof planView === 'function' ? 'תוכנית' : 'מסלול';
   } else if (d.lv) { ME.p.lvl = +d.lv; ME.p.hold = 0; ME.up = ''; saveMe(); }
   else if ('lvdown' in d) { ME.p.lvl--; ME.p.hold = ME.p.lvl; ME.up = ''; saveMe(); }
   else if ('lvinfo' in d) { const f = [...document.querySelectorAll('[data-sec="מסלול"] details')].at(-1); f.removeAttribute('data-off'); f.open = true; return; }
-  else if (d.lessonGo) {
-    (ME.p.did ||= {})['l' + d.lessonGo] = 1; saveMe();
-    uiPick.learn = STAGE_NAMES[COURSE.findIndex(s => s.lessons.some(l => l.id === d.lessonGo))];
-    show('learn');
-    const l = document.querySelector(`[data-lesson="${d.lessonGo}"]`);
-    if (l) { l.removeAttribute('data-off'); l.open = true; }
-    return;
-  } else if ('act' in d) { (ME.p.did ||= {}).act = 1; saveMe(); return goTo(d.go); }
+  else if (d.lessonGo) return openLesson(d.lessonGo);
+  else if ('act' in d) { (ME.p.did ||= {}).act = 1; saveMe(); return goTo(d.go); }
   else if (d.scanex) { SCAN.text = SCAN_EX[+d.scanex][1]; return document.querySelector('[data-scango]') && startScan(); }
   else if ('scango' in d) return startScan();
   else if ('scanai' in d) return startScan(true);
